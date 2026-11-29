@@ -63,11 +63,7 @@ def build_vectorstore(settings: Settings | None = None) -> FAISS:
     chunks = splitter.split_documents(docs)
     logger.info("Split resume into %d chunks", len(chunks))
 
-    embeddings = OpenAIEmbeddings(
-        model=settings.openai_embedding_model,
-        api_key=settings.openai_api_key,
-    )
-    store = FAISS.from_documents(chunks, embeddings)
+    store = FAISS.from_documents(chunks, _embeddings(settings))
 
     out = Path(settings.vectorstore_path)
     out.mkdir(parents=True, exist_ok=True)
@@ -81,17 +77,17 @@ def load_vectorstore(settings: Settings | None = None) -> FAISS:
     path = Path(settings.vectorstore_path)
     index_file = path / "index.faiss"
 
-    embeddings = OpenAIEmbeddings(
-        model=settings.openai_embedding_model,
-        api_key=settings.openai_api_key,
-    )
+    embeddings = _embeddings(settings)
 
     if index_file.exists():
-        return FAISS.load_local(
-            str(path),
-            embeddings,
-            allow_dangerous_deserialization=True,
-        )
+        try:
+            return FAISS.load_local(
+                str(path),
+                embeddings,
+                allow_dangerous_deserialization=True,
+            )
+        except Exception:
+            logger.exception("Old resume index does not match current embeddings — rebuilding")
 
     logger.warning("Vector store missing — building now")
     return build_vectorstore(settings)
