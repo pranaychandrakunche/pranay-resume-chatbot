@@ -7,9 +7,9 @@ from typing import Annotated, TypedDict
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
+from langchain_openai import AzureChatOpenAI, ChatOpenAI
 
 from app.config import Settings, get_settings
 from app.rag.ingest import load_vectorstore
@@ -47,7 +47,16 @@ def build_graph(settings: Settings | None = None):
     vectorstore = load_vectorstore(settings)
     retriever = vectorstore.as_retriever(search_kwargs={"k": settings.retrieval_k})
 
-    llm = ChatOpenAI(
+    if settings.azure_openai_endpoint and settings.azure_openai_api_key:
+     llm = AzureChatOpenAI(
+        azure_endpoint=settings.azure_openai_endpoint,
+        api_key=settings.azure_openai_api_key,
+        api_version=settings.azure_openai_api_version,
+        azure_deployment=settings.azure_openai_chat_deployment,
+        temperature=0.2,
+     )
+    else:
+     llm = ChatOpenAI(
         model=settings.openai_model,
         api_key=settings.openai_api_key,
         temperature=0.2,
