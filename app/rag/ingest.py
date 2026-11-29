@@ -7,7 +7,7 @@ from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_community.vectorstores import FAISS
-from langchain_openai import AzureOpenAIEmbeddings, OpenAIEmbeddings    ``
+from langchain_openai import AzureOpenAIEmbeddings, OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.config import Settings, get_settings
@@ -51,7 +51,7 @@ def _embeddings(settings: Settings):
         model=settings.openai_embedding_model,
         api_key=settings.openai_api_key,
     )
-"""def build_vectorstore(settings: Settings | None = None) -> FAISS:
+def build_vectorstore(settings: Settings | None = None) -> FAISS:
     settings = settings or get_settings()
     docs = _load_documents(settings)
 
@@ -95,4 +95,3 @@ def load_vectorstore(settings: Settings | None = None) -> FAISS:
 
     logger.warning("Vector store missing — building now")
     return build_vectorstore(settings)
-"""
