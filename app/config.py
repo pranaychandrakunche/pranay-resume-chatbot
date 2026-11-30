@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     azure_openai_chat_deployment: str = "gpt-4.1-mini"
     azure_openai_embedding_deployment: str = "text-embedding-3-small"
 
+    azure_search_endpoint: str | None = None
+    azure_search_api_key: str | None = None
+    azure_search_index_name: str = "resume-chunks"
+
     # Profile
     candidate_name: str = "Pranay"
     candidate_full_name: str = "Kunche Pranay Chandra"

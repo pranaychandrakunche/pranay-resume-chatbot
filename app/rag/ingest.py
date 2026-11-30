@@ -1,4 +1,4 @@
-"""Build / rebuild the FAISS vector store from resume sources."""
+"""Load resume text and store chunks in Azure AI Search (or FAISS locally)."""
 
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ def _load_documents(settings: Settings):
 
     return docs
 
+
 def _embeddings(settings: Settings):
     if settings.azure_openai_endpoint and settings.azure_openai_api_key:
         return AzureOpenAIEmbeddings(
@@ -51,10 +52,14 @@ def _embeddings(settings: Settings):
         model=settings.openai_embedding_model,
         api_key=settings.openai_api_key,
     )
-def build_vectorstore(settings: Settings | None = None) -> FAISS:
-    settings = settings or get_settings()
-    docs = _load_documents(settings)
 
+
+def _use_azure_search(settings: Settings) -> bool:
+    return bool(settings.azure_search_endpoint and settings.azure_search_api_key)
+
+
+def _split(settings: Settings):
+    docs = _load_documents(settings)
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=settings.chunk_size,
         chunk_overlap=settings.chunk_overlap,
@@ -62,9 +67,68 @@ def build_vectorstore(settings: Settings | None = None) -> FAISS:
     )
     chunks = splitter.split_documents(docs)
     logger.info("Split resume into %d chunks", len(chunks))
+    return chunks
 
-    store = FAISS.from_documents(chunks, _embeddings(settings))
 
+def _azure_search_store(settings: Settings, embeddings):
+    from langchain_community.vectorstores.azuresearch import AzureSearch
+
+    return AzureSearch(
+        azure_search_endpoint=settings.azure_search_endpoint,
+        azure_search_key=settings.azure_search_api_key,
+        index_name=settings.azure_search_index_name,
+        embedding_function=embeddings.embed_query,
+    )
+
+
+def _delete_azure_index(settings: Settings) -> None:
+    from azure.core.credentials import AzureKeyCredential
+    from azure.core.exceptions import ResourceNotFoundError
+    from azure.search.documents.indexes import SearchIndexClient
+
+    client = SearchIndexClient(
+        settings.azure_search_endpoint,
+        AzureKeyCredential(settings.azure_search_api_key),
+    )
+    try:
+        client.delete_index(settings.azure_search_index_name)
+        logger.info("Deleted Azure Search index %s", settings.azure_search_index_name)
+    except ResourceNotFoundError:
+        logger.info("Azure Search index %s did not exist yet", settings.azure_search_index_name)
+
+
+def azure_search_ready(settings: Settings | None = None) -> bool:
+    settings = settings or get_settings()
+    if not _use_azure_search(settings):
+        return (Path(settings.vectorstore_path) / "index.faiss").exists()
+    try:
+        from azure.core.credentials import AzureKeyCredential
+        from azure.search.documents import SearchClient
+
+        client = SearchClient(
+            settings.azure_search_endpoint,
+            settings.azure_search_index_name,
+            AzureKeyCredential(settings.azure_search_api_key),
+        )
+        return client.get_document_count() > 0
+    except Exception:
+        logger.exception("Azure Search health check failed")
+        return False
+
+
+def build_vectorstore(settings: Settings | None = None):
+    settings = settings or get_settings()
+    chunks = _split(settings)
+    embeddings = _embeddings(settings)
+
+    if _use_azure_search(settings):
+        _delete_azure_index(settings)
+        store = _azure_search_store(settings, embeddings)
+        store.add_documents(chunks)
+        logger.info("Saved %d chunks to Azure AI Search", len(chunks))
+        return store
+
+    store = FAISS.from_documents(chunks, embeddings)
     out = Path(settings.vectorstore_path)
     out.mkdir(parents=True, exist_ok=True)
     store.save_local(str(out))
@@ -72,13 +136,18 @@ def build_vectorstore(settings: Settings | None = None) -> FAISS:
     return store
 
 
-def load_vectorstore(settings: Settings | None = None) -> FAISS:
+def load_vectorstore(settings: Settings | None = None):
     settings = settings or get_settings()
-    path = Path(settings.vectorstore_path)
-    index_file = path / "index.faiss"
-
     embeddings = _embeddings(settings)
 
+    if _use_azure_search(settings):
+        if not azure_search_ready(settings):
+            logger.warning("Azure Search index empty — building now")
+            return build_vectorstore(settings)
+        return _azure_search_store(settings, embeddings)
+
+    path = Path(settings.vectorstore_path)
+    index_file = path / "index.faiss"
     if index_file.exists():
         try:
             return FAISS.load_local(

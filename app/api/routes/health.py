@@ -1,10 +1,9 @@
 """Health check."""
 
-from pathlib import Path
-
 from fastapi import APIRouter
 
 from app.config import get_settings
+from app.rag.ingest import azure_search_ready
 
 router = APIRouter(tags=["health"])
 
@@ -12,11 +11,12 @@ router = APIRouter(tags=["health"])
 @router.get("/health")
 def health() -> dict:
     settings = get_settings()
-    vs = Path(settings.vectorstore_path) / "index.faiss"
+    using_search = bool(settings.azure_search_endpoint and settings.azure_search_api_key)
     return {
         "status": "ok",
         "app": settings.app_name,
         "env": settings.app_env,
         "candidate": settings.candidate_full_name,
-        "vectorstore_ready": vs.exists(),
+        "search_backend": "azure_search" if using_search else "faiss",
+        "vectorstore_ready": azure_search_ready(settings),
     }
