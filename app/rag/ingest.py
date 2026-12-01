@@ -78,6 +78,7 @@ def _azure_search_store(settings: Settings, embeddings):
         azure_search_key=settings.azure_search_api_key,
         index_name=settings.azure_search_index_name,
         embedding_function=embeddings.embed_query,
+        search_type="similarity",
     )
 
 
