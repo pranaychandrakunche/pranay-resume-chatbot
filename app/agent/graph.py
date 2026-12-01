@@ -45,7 +45,6 @@ def _format_docs(docs: list[Document]) -> tuple[str, list[str]]:
 def build_graph(settings: Settings | None = None):
     settings = settings or get_settings()
     vectorstore = load_vectorstore(settings)
-    retriever = vectorstore.as_retriever(search_kwargs={"k": settings.retrieval_k})
 
     if settings.azure_openai_endpoint and settings.azure_openai_api_key:
      llm = AzureChatOpenAI(
@@ -65,7 +64,7 @@ def build_graph(settings: Settings | None = None):
     def retrieve(state: AgentState) -> dict:
         last = state["messages"][-1]
         query = last.content if isinstance(last.content, str) else str(last.content)
-        docs = retriever.invoke(query)
+        docs = vectorstore.similarity_search(query, k=settings.retrieval_k)
         context, sources = _format_docs(docs)
         return {"context": context, "sources": sources}
 
