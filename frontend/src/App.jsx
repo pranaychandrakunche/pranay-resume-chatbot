@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { sendChat } from './api'
+import { sendChatStream } from './api'
 import './App.css'
 
 const SUGGESTIONS = [
@@ -32,21 +32,29 @@ export default function App() {
 
     setError('')
     setInput('')
-    const nextHistory = [...messages, { role: 'user', content: trimmed }]
+    const nextHistory = [
+      ...messages,
+      { role: 'user', content: trimmed },
+      { role: 'assistant', content: '' },
+    ]
     setMessages(nextHistory)
     setLoading(true)
 
     try {
-      const historyForApi = nextHistory
+      const historyForApi = messages
         .filter((m) => m.role === 'user' || m.role === 'assistant')
-        .slice(0, -1)
-        .filter((m) => m.content !== WELCOME)
+        .filter((m) => m.content && m.content !== WELCOME)
 
-      const data = await sendChat(trimmed, historyForApi)
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: data.reply, sources: data.sources },
-      ])
+      await sendChatStream(trimmed, historyForApi, {
+        onToken: (token) => {
+          setMessages((prev) => {
+            const copy = [...prev]
+            const last = copy[copy.length - 1]
+            copy[copy.length - 1] = { ...last, content: (last.content || '') + token }
+            return copy
+          })
+        },
+      })
     } catch (err) {
       setError(err.message || 'Failed to reach the API')
       setMessages((prev) => [
@@ -104,7 +112,7 @@ export default function App() {
               {m.content}
             </div>
           ))}
-          {loading && (
+          {loading && messages[messages.length - 1]?.content === '' && (
             <div className="bubble assistant">
               <span className="typing" aria-label="Thinking">
                 <i />

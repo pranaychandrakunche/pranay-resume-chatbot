@@ -1,10 +1,13 @@
 """Chat endpoint backed by LangGraph RAG agent."""
 
+import json
 import logging
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 
-from app.agent.graph import run_chat
+from app.agent.graph import run_chat, stream_chat
+from app.config import get_settings
 from app.schemas.chat import ChatRequest, ChatResponse
 
 logger = logging.getLogger(__name__)
@@ -25,3 +28,33 @@ def chat(request: ChatRequest) -> ChatResponse:
             status_code=500,
             detail="Something went wrong generating a reply. Please try again.",
         ) from None
+
+
+@router.post("/chat/stream")
+def chat_stream(request: ChatRequest):
+    """Send the answer in small pieces (SSE). The UI can show words as they arrive."""
+    history = [m.model_dump() for m in request.history]
+
+    def events():
+        try:
+            for item in stream_chat(request.message, history):
+                yield f"data: {json.dumps(item)}\n\n"
+        except Exception as exc:
+            logger.exception("Streaming chat failed")
+            payload = {
+                "event": "error",
+                "error": "Something went wrong generating a reply.",
+            }
+            if get_settings().debug:
+                payload["error"] = f"{type(exc).__name__}: {exc}"
+            yield f"data: {json.dumps(payload)}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

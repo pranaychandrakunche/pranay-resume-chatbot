@@ -23,3 +23,41 @@ export async function sendChat(message, history) {
 
   return res.json()
 }
+
+export async function sendChatStream(message, history, { onToken, onSources } = {}) {
+  const res = await fetch(`${API_URL}/chat/stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message,
+      history: history.map(({ role, content }) => ({ role, content })),
+    }),
+  })
+
+  if (!res.ok || !res.body) {
+    throw new Error('Request failed')
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() || ''
+
+    for (const part of parts) {
+      const line = part
+        .split('\n')
+        .find((l) => l.startsWith('data: '))
+      if (!line) continue
+      const data = JSON.parse(line.slice(6))
+      if (data.event === 'token' && data.token) onToken?.(data.token)
+      if (data.event === 'sources' && data.sources) onSources?.(data.sources)
+      if (data.event === 'error') throw new Error(data.error || 'Stream failed')
+    }
+  }
+}
