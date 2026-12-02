@@ -3,10 +3,11 @@
 import json
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app.agent.graph import run_chat, stream_chat
+from app.api.rate_limit import enforce_chat_rate_limit
 from app.config import get_settings
 from app.schemas.chat import ChatRequest, ChatResponse
 
@@ -15,7 +16,10 @@ router = APIRouter(tags=["chat"])
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
+def chat(
+    request: ChatRequest,
+    _: None = Depends(enforce_chat_rate_limit),
+) -> ChatResponse:
     try:
         history = [m.model_dump() for m in request.history]
         reply, sources = run_chat(request.message, history)
@@ -31,7 +35,10 @@ def chat(request: ChatRequest) -> ChatResponse:
 
 
 @router.post("/chat/stream")
-def chat_stream(request: ChatRequest):
+def chat_stream(
+    request: ChatRequest,
+    _: None = Depends(enforce_chat_rate_limit),
+):
     """Send the answer in small pieces (SSE). The UI can show words as they arrive."""
     history = [m.model_dump() for m in request.history]
 

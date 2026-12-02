@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     chunk_size: int = 800
     chunk_overlap: int = 120
 
+    # Chat rate limit: max questions per IP in the window (both /chat and /chat/stream)
+    chat_rate_limit: int = 20
+    chat_rate_window_seconds: int = 600
+
     # CORS — comma-separated origins; "*" allowed for local
     cors_origins: str = "*"
 

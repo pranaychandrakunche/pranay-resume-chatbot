@@ -34,7 +34,20 @@ export async function sendChatStream(message, history, { onToken, onSources } = 
     }),
   })
 
-  if (!res.ok || !res.body) {
+  if (!res.ok) {
+    let detail = 'Request failed'
+    if (res.status === 429) {
+      detail = 'Too many questions. Please wait a bit and try again.'
+    }
+    try {
+      const data = await res.json()
+      if (typeof data.detail === 'string') detail = data.detail
+    } catch {
+      /* ignore */
+    }
+    throw new Error(detail)
+  }
+  if (!res.body) {
     throw new Error('Request failed')
   }
 
