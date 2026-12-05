@@ -75,7 +75,7 @@ AI Engineer with 4 years of experience designing, developing, and deploying ente
 - Generative AI with Large Language Models
 
 ## Education
-- CMR Technical Campus, Hyderabad, Telangana — Bachelor of Technology (2019 – 2022)
+- CMR Institute of Technology, Hyderabad, Telangana — Bachelor of Technology (2019 – 2022)
 - SRRS Government Polytechnic College, Sircilla, Telangana — Diploma (2016 – 2019)
 
 ## Accomplishments
@@ -85,3 +85,4 @@ AI Engineer with 4 years of experience designing, developing, and deploying ente
 - Young Achiever Award as Outstanding Alumni from CMR Technical Campus
 - Participated in Entrepreneurship Awareness Camp by JNTUH University Hyderabad
 - All-round Kabaddi Player at District Level
+
