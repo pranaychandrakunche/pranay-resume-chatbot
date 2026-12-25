@@ -32,7 +32,8 @@ Open http://127.0.0.1:5173
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness + vectorstore status |
-| POST | `/chat` | `{ "message": "...", "history": [] }`|
+| POST | `/chat` | `{ "message": "...", "history": [] }` |
+| POST | `/chat/stream` | Same question, streamed as SSE events |
 
 ## Azure
 
