@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import chat, health
+from app.api.routes import chat, feedback, health
 from app.config import get_settings
 import os
 from azure.monitor.opentelemetry import configure_azure_monitor
@@ -57,6 +57,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(chat.router)
+    app.include_router(feedback.router)
 
     @app.get("/")
     def root():
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
             "message": f"Hi — I'm {settings.candidate_name}'s resume API.",
             "health": "/health",
             "chat": "POST /chat",
+            "feedback": "POST /feedback",
         }
 
     return app

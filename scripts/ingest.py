@@ -1,4 +1,6 @@
-"""Rebuild the FAISS vector store from data/resume.md (or resume.pdf).
+"""Ingest job: chunk resume.md and upsert into Postgres (or Azure Search / FAISS).
+
+This is separate from the chat API. Run it when the resume file changes.
 
 Usage (from repo root, venv active):
     python -m scripts.ingest
@@ -20,8 +22,8 @@ from app.rag.ingest import build_vectorstore  # noqa: E402
 
 
 def main() -> None:
-    store = build_vectorstore()
-    print(f"Ingest complete. Vectors: {store.index.ntotal}")
+    build_vectorstore()
+    print("Ingest complete. Resume chunks were upserted from data/resume.md.")
 
 
 if __name__ == "__main__":

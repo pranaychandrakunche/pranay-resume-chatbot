@@ -11,6 +11,7 @@ from langchain_openai import AzureOpenAIEmbeddings, OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.config import Settings, get_settings
+from app.rag.postgres_store import attach_metadata, load_pg_store, postgres_ready, upsert_pg_store
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,13 @@ def _embeddings(settings: Settings):
     )
 
 
+def _use_postgres(settings: Settings) -> bool:
+    return bool(settings.database_url)
+
+
 def _use_azure_search(settings: Settings) -> bool:
+    if _use_postgres(settings):
+        return False
     return bool(settings.azure_search_endpoint and settings.azure_search_api_key)
 
 
@@ -66,6 +73,8 @@ def _split(settings: Settings):
         separators=["\n## ", "\n### ", "\n\n", "\n", " ", ""],
     )
     chunks = splitter.split_documents(docs)
+    full_text = "\n\n".join(d.page_content for d in docs)
+    chunks = attach_metadata(chunks, full_text)
     logger.info("Split resume into %d chunks", len(chunks))
     return chunks
 
@@ -100,6 +109,8 @@ def _delete_azure_index(settings: Settings) -> None:
 
 def azure_search_ready(settings: Settings | None = None) -> bool:
     settings = settings or get_settings()
+    if _use_postgres(settings):
+        return postgres_ready(settings)
     if not _use_azure_search(settings):
         return (Path(settings.vectorstore_path) / "index.faiss").exists()
     try:
@@ -118,9 +129,13 @@ def azure_search_ready(settings: Settings | None = None) -> bool:
 
 
 def build_vectorstore(settings: Settings | None = None):
+    """Ingest job only. Chat serving must call load_vectorstore, not this."""
     settings = settings or get_settings()
     chunks = _split(settings)
     embeddings = _embeddings(settings)
+
+    if _use_postgres(settings):
+        return upsert_pg_store(settings, embeddings, chunks)
 
     if _use_azure_search(settings):
         _delete_azure_index(settings)
@@ -138,26 +153,24 @@ def build_vectorstore(settings: Settings | None = None):
 
 
 def load_vectorstore(settings: Settings | None = None):
+    """Serving path: connect only. Never delete or rebuild the index."""
     settings = settings or get_settings()
     embeddings = _embeddings(settings)
 
+    if _use_postgres(settings):
+        return load_pg_store(settings, embeddings)
+
     if _use_azure_search(settings):
-        if not azure_search_ready(settings):
-            logger.warning("Azure Search index empty — building now")
-            return build_vectorstore(settings)
         return _azure_search_store(settings, embeddings)
 
     path = Path(settings.vectorstore_path)
     index_file = path / "index.faiss"
-    if index_file.exists():
-        try:
-            return FAISS.load_local(
-                str(path),
-                embeddings,
-                allow_dangerous_deserialization=True,
-            )
-        except Exception:
-            logger.exception("Old resume index does not match current embeddings — rebuilding")
-
-    logger.warning("Vector store missing — building now")
-    return build_vectorstore(settings)
+    if not index_file.exists():
+        raise FileNotFoundError(
+            "Vector store is empty. Run python -m scripts.ingest before chatting."
+        )
+    return FAISS.load_local(
+        str(path),
+        embeddings,
+        allow_dangerous_deserialization=True,
+    )

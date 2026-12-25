@@ -1,0 +1,38 @@
+# Second local stack. Does not replace docker-compose.yml.
+# Postgres is on host port 5433. APP_ENV=staging makes the pg collection resume_chunks_staging.
+#
+#   docker compose -f docker-compose.staging.yml up --build
+#
+# API on http://127.0.0.1:8001 so it can run beside the local stack on port 8000.
+
+name: resume-staging
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: pranay
+      POSTGRES_PASSWORD: pranay
+      POSTGRES_DB: resume_staging
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_staging:/var/lib/postgresql/data
+
+  api:
+    build: .
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    environment:
+      APP_ENV: staging
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DATABASE_URL: postgresql+psycopg://pranay:pranay@postgres:5432/resume_staging
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata_staging:

@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     azure_search_api_key: str | None = None
     azure_search_index_name: str = "resume-chunks"
 
+    # Postgres + pgvector (preferred when set). Example:
+    # postgresql+psycopg://pranay:pranay@127.0.0.1:5432/resume
+    database_url: str | None = None
+    pg_collection_prefix: str = "resume_chunks"
+
     # Profile
     candidate_name: str = "Pranay"
     candidate_full_name: str = "Kunche Pranay Chandra"
@@ -43,12 +48,22 @@ class Settings(BaseSettings):
 
     # Retrieval
     retrieval_k: int = 4
+    retrieval_fetch_k: int = 10
     chunk_size: int = 800
     chunk_overlap: int = 120
 
     # Chat rate limit: max questions per IP in the window (both /chat and /chat/stream)
     chat_rate_limit: int = 20
     chat_rate_window_seconds: int = 600
+
+    # Prompt file: prompts/<version>/system.txt
+    prompt_version: str = "v1"
+
+    # LangSmith. Tracing stays off unless LANGSMITH_API_KEY is set.
+    # LANGSMITH_TRACING is a string so an empty value in .env does not crash startup.
+    langsmith_tracing: str | None = None
+    langsmith_api_key: str | None = None
+    langsmith_project: str | None = None
 
     # CORS — comma-separated origins; "*" allowed for local
     cors_origins: str = "*"

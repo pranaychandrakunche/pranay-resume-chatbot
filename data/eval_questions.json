@@ -1,0 +1,42 @@
+[
+  {
+    "question": "How many years of experience do you have?",
+    "ground_truth": "4 years designing and deploying Generative AI and Agentic AI solutions."
+  },
+  {
+    "question": "What programming languages are you strongest in?",
+    "ground_truth": "Python and SQL."
+  },
+  {
+    "question": "What is your current role and employer?",
+    "ground_truth": "AI Engineer at Infosys since July 2025."
+  },
+  {
+    "question": "What did the Infosys self-service platform achieve?",
+    "ground_truth": "It passed the FY26 adoption target by saving 20,000+ employee hours through SideKick self-service for HR, IT, Finance, and Policy questions."
+  },
+  {
+    "question": "Which technologies did you use on the Infosys multi-agent platform?",
+    "ground_truth": "LangGraph, LangChain, FastAPI, Azure OpenAI, PostgreSQL, PGVector, SQLAlchemy, and Alembic."
+  },
+  {
+    "question": "Tell me about the PepsiCo voice ordering project at Cognizant.",
+    "ground_truth": "An AI-powered voice ordering system for PepsiCo using AWS Lex, Generative AI, intent workflows, slot management, and AWS Lambda."
+  },
+  {
+    "question": "What does your Text-to-SQL project do?",
+    "ground_truth": "It turns natural language into executable SQL using LangChain, OpenAI GPT, FastAPI, and PostgreSQL, with schema retrieval and SQL validation."
+  },
+  {
+    "question": "Which certifications do you hold?",
+    "ground_truth": "Microsoft Azure AI Engineer Associate (AI-102), Azure AI Fundamentals (AI-900), Oracle Generative AI Certified, and Generative AI with Large Language Models."
+  },
+  {
+    "question": "Where did you go to college?",
+    "ground_truth": "Bachelor of Technology at CMR Institute of Technology, Hyderabad (2019–2022), and a Diploma at SRRS Government Polytechnic College, Sircilla (2016–2019)."
+  },
+  {
+    "question": "What did you do as a data science intern?",
+    "ground_truth": "At Cognizant from February 2022 to August 2022 I worked on data pipelines, ETL, data quality, and deploying AI apps on Google Cloud and Azure."
+  }
+]

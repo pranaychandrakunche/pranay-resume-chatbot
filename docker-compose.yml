@@ -1,4 +1,18 @@
+# Local dev stack. Postgres is published on host port 5432 (database: resume).
+# A second stack is docker-compose.staging.yml (host port 5433, database: resume_staging).
+
 services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: pranay
+      POSTGRES_PASSWORD: pranay
+      POSTGRES_DB: resume
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
   api:
     build: .
     ports:
@@ -8,5 +22,11 @@ services:
     environment:
       APP_ENV: docker
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DATABASE_URL: postgresql+psycopg://pranay:pranay@postgres:5432/resume
     volumes:
       - ./data:/app/data
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:

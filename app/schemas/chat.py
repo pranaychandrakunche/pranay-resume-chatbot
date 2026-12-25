@@ -16,3 +16,13 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     sources: list[str] = Field(default_factory=list)
+    routes: list[str] = Field(default_factory=list)
+
+
+class ChatHistoryItem(BaseModel):
+    id: int
+    question: str
+    routes: list[str] = Field(default_factory=list)
+    final_answer: str
+    sources: list[str] = Field(default_factory=list)
+    created_at: str
